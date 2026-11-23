@@ -116,6 +116,25 @@ char *get_argv(int *argi, int argc, char *argv[])
 
 #define GET_ARGV() get_argv(&argi, argc, argv)
 
+
+/* If the `url` argument doesn't look like an URL, attempt a webfinger request
+   to find a valid(?) actor url, assuming the user passed something looking like
+   `@<user>@<host>`/`user@host`.
+   Returns NULL if no valid actor url could be found. */
+static const char *resolve_actor(snac *snac, const char *url, xs_val **resolved)
+{
+    if (xs_startswith(url, "https:/") || xs_startswith(url, "http:/"))
+        return url;
+
+    int status = webfinger_request(url, resolved, NULL);
+    if (!valid_status(status)) {
+        snac_log(snac, xs_fmt("cannot resolve %s via webfinger (status %d)", url, status));
+        return NULL;
+    }
+    return *resolved;
+}
+
+
 int main(int argc, char *argv[])
 {
     char *cmd;
@@ -595,15 +614,20 @@ int main(int argc, char *argv[])
 
     if (strcmp(cmd, "unfollow") == 0) { /** **/
         xs *object = NULL;
+        xs *resolved = NULL;
+        const char *key = resolve_actor(&snac, url, &resolved);
 
-        if (valid_status(following_get(&snac, url, &object))) {
+        if (key == NULL)
+            return 1;
+
+        if (valid_status(following_get(&snac, key, &object))) {
             xs *msg = msg_undo(&snac, xs_dict_get(object, "object"));
 
-            following_del(&snac, url);
+            following_del(&snac, key);
 
-            enqueue_output_by_actor(&snac, msg, url, 0);
+            enqueue_output_by_actor(&snac, msg, key, 0);
 
-            snac_log(&snac, xs_fmt("unfollowed actor %s", url));
+            snac_log(&snac, xs_fmt("unfollowed actor %s", key));
         }
         else
             snac_log(&snac, xs_fmt("actor is not being followed %s", url));
@@ -612,12 +636,18 @@ int main(int argc, char *argv[])
     }
 
     if (strcmp(cmd, "limit") == 0) { /** **/
+        xs *resolved = NULL;
+        const char *key = resolve_actor(&snac, url, &resolved);
+
+        if (key == NULL)
+            return 1;
+
         int ret;
 
-        if (!following_check(&snac, url))
+        if (!following_check(&snac, key))
             snac_log(&snac, xs_fmt("actor %s is not being followed", url));
         else
-        if ((ret = limit(&snac, url)) == 0)
+        if ((ret = limit(&snac, key)) == 0)
             snac_log(&snac, xs_fmt("actor %s is now limited", url));
         else
             snac_log(&snac, xs_fmt("error limiting actor %s (%d)", url, ret));
@@ -626,12 +656,18 @@ int main(int argc, char *argv[])
     }
 
     if (strcmp(cmd, "unlimit") == 0) { /** **/
+        xs *resolved = NULL;
+        const char *key = resolve_actor(&snac, url, &resolved);
+
+        if (key == NULL)
+            return 1;
+
         int ret;
 
-        if (!following_check(&snac, url))
+        if (!following_check(&snac, key))
             snac_log(&snac, xs_fmt("actor %s is not being followed", url));
         else
-        if ((ret = unlimit(&snac, url)) == 0)
+        if ((ret = unlimit(&snac, key)) == 0)
             snac_log(&snac, xs_fmt("actor %s is no longer limited", url));
         else
             snac_log(&snac, xs_fmt("error unlimiting actor %s (%d)", url, ret));
@@ -640,9 +676,15 @@ int main(int argc, char *argv[])
     }
 
     if (strcmp(cmd, "cool") == 0) { /** **/
+        xs *resolved = NULL;
+        const char *key = resolve_actor(&snac, url, &resolved);
+
+        if (key == NULL)
+            return 1;
+
         int ret;
 
-        if ((ret = cool(&snac, url, OP_ADD)) == 0)
+        if ((ret = cool(&snac, key, OP_ADD)) == 0)
             snac_log(&snac, xs_fmt("posts from actor %s will now be notified", url));
         else
             snac_log(&snac, xs_fmt("error marking actor %s as cool (%d)", url, ret));
@@ -651,9 +693,15 @@ int main(int argc, char *argv[])
     }
 
     if (strcmp(cmd, "uncool") == 0) { /** **/
+        xs *resolved = NULL;
+        const char *key = resolve_actor(&snac, url, &resolved);
+
+        if (key == NULL)
+            return 1;
+
         int ret;
 
-        if ((ret = cool(&snac, url, OP_DEL)) == 0)
+        if ((ret = cool(&snac, key, OP_DEL)) == 0)
             snac_log(&snac, xs_fmt("posts from actor %s will no longer be notified", url));
         else
             snac_log(&snac, xs_fmt("error unmarking actor %s as cool (%d)", url, ret));
@@ -662,8 +710,14 @@ int main(int argc, char *argv[])
     }
 
     if (strcmp(cmd, "unmute") == 0) { /** **/
-        if (is_muted(&snac, url)) {
-            unmute(&snac, url);
+        xs *resolved = NULL;
+        const char *key = resolve_actor(&snac, url, &resolved);
+
+        if (key == NULL)
+            return 1;
+
+        if (is_muted(&snac, key)) {
+            unmute(&snac, key);
 
             printf("%s unmuted\n", url);
         }
@@ -691,20 +745,17 @@ int main(int argc, char *argv[])
     }
 
     if (strcmp(cmd, "ping") == 0) { /** **/
+        xs *resolved = NULL;
         xs *actor_o = NULL;
+        const char *key = resolve_actor(&snac, url, &resolved);
 
-        if (!xs_startswith(url, "https:/")) {
-            /* try to resolve via webfinger */
-            if (!valid_status(webfinger_request(url, &url, NULL))) {
-                srv_log(xs_fmt("cannot resolve %s via webfinger", url));
-                return 1;
-            }
-        }
+        if (key == NULL)
+            return 1;
 
-        if (valid_status(actor_request(&snac, url, &actor_o))) {
-            xs *msg = msg_ping(&snac, url);
+        if (valid_status(actor_request(&snac, key, &actor_o))) {
+            xs *msg = msg_ping(&snac, key);
 
-            enqueue_output_by_actor(&snac, msg, url, 0);
+            enqueue_output_by_actor(&snac, msg, key, 0);
 
             if (dbglevel) {
                 xs_json_dump(msg, 4, stdout);
