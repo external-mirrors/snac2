@@ -4,6 +4,8 @@
 
 Fixed bug in static media purging; sometimes, attachments from scheduled and/or draft posts were incorrectly deleted.
 
+Avoid duplicate posts in slow connections (contributed by mms).
+
 Most command-line options that need an actor URL as argument can now also use an account handle (contributed by ololduck).
 
 Updated Greek and Italian translations (contributed by Dimitris T., fidiben), new Galician translation (contributed by ghose).
