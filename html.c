@@ -20,6 +20,10 @@
 
 #include "snac.h"
 
+#include <pthread.h>
+
+#define MAX_NONCES 100
+
 int login(snac *user, const xs_dict *headers)
 /* tries a login */
 {
@@ -718,6 +722,14 @@ xs_html *html_note(snac *user, const char *summary,
             xs_html_text(" "),
             post_lang);
     }
+
+    // nonce
+    xs *nonce_val = tid(0);
+    xs_html_add(form,
+        xs_html_sctag("input",
+            xs_html_attr("type",  "hidden"),
+            xs_html_attr("name",  "nonce"),
+            xs_html_attr("value", nonce_val)));
 
     /* post date and time */
     xs *post_date = NULL;
@@ -5558,6 +5570,34 @@ int html_get_handler(const xs_dict *req, const char *q_path,
 }
 
 
+int validate_nonce(const char *nonce)
+{
+    static pthread_mutex_t nonces_mutex = PTHREAD_MUTEX_INITIALIZER;
+    static xs_list *used_nonces = NULL;
+    int is_new = 0;
+
+    if (nonce == NULL || *nonce == '\0')
+        return 0;
+
+    pthread_mutex_lock(&nonces_mutex);
+
+    if (used_nonces == NULL)
+        used_nonces = xs_list_new();
+
+    if (xs_list_in(used_nonces, nonce) == -1) {
+        if (xs_list_len(used_nonces) >= MAX_NONCES)
+            used_nonces = xs_list_del(used_nonces, 0);
+
+        used_nonces = xs_list_append(used_nonces, nonce);
+        is_new = 1;
+    }
+
+    pthread_mutex_unlock(&nonces_mutex);
+
+    return is_new;
+}
+
+
 int html_post_handler(const xs_dict *req, const char *q_path,
                       char *payload, int p_size,
                       char **body, int *b_size, char **ctype)
@@ -5609,7 +5649,14 @@ int html_post_handler(const xs_dict *req, const char *q_path,
         const char *post_time    = xs_dict_get_def(p_vars, "post_time", "");
         const char *post_lang    = xs_dict_get(p_vars, "post_lang");
         const char *visibility   = xs_dict_get(p_vars, "visibility");
+        const char *nonce        = xs_dict_get(p_vars, "nonce");
         int scope = SCOPE_PUBLIC;  /* default to public */
+
+        if(validate_nonce(nonce) != 1) {
+            srv_debug(1, xs_fmt("used nonce %s", nonce));
+            return 400;
+        }
+
         if (!xs_is_null(visibility)) {
             if (strcmp(visibility, "unlisted") == 0)
                 scope = SCOPE_UNLISTED;
