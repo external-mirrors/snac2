@@ -374,7 +374,7 @@ int user_persist(snac *snac, int publish)
             if (old != NULL) {
                 int nw = 0;
                 const char *fields[] = { "header", "avatar", "name", "bio", "alias", "alias_raw",
-                                         "metadata", "latitude", "longitude", NULL };
+                                         "metadata", "latitude", "longitude", "moved_to", NULL };
 
                 for (int n = 0; fields[n]; n++) {
                     const char *of = xs_dict_get(old, fields[n]);

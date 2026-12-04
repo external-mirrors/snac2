@@ -51,7 +51,7 @@
 
 - Visibility modes include Public, Unlisted, Followers-only, and Direct (addressed only to mentioned accounts). Direct replies retain the mention list.
 - Users may require follow approvals, hide follower counts, mark accounts as bots, and adjust other publishing preferences.
-- Account migration emits ActivityPub `Move` messages to followers and follows the new identity when a compliant `Move` is received.
+- Account migration emits ActivityPub `Move` messages to followers, and publishes the destination as `movedTo` in the old actor (required by Misskey and Sharkey). When a compliant `Move` is received, the new identity is followed.
 
 ### Shared inbox handling
 
