@@ -3939,12 +3939,15 @@ int process_queue(void)
 int migrate_account(snac *user)
 /* migrates this account to a new one (stored in the 'alias' user field) */
 {
-    const char *new_account = xs_dict_get(user->config, "alias");
+    const char *alias = xs_dict_get(user->config, "alias");
 
-    if (xs_type(new_account) != XSTYPE_STRING) {
+    if (xs_type(alias) != XSTYPE_STRING) {
         snac_log(user, xs_fmt("Cannot migrate: alias (destination account) not set"));
         return 1;
     }
+
+    /* copy, since user->config is changed below */
+    xs *new_account = xs_dup(alias);
 
     xs *new_actor = NULL;
     int status;
