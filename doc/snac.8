@@ -572,9 +572,12 @@ above to know about all the sorrows awaiting.
 .Pp
 Also, please take note that the
 .Nm
-account you migrated from is not disabled nor changed in any way, so can still
-use it as it no migration was done. This behaviour may or may not match what other
-ActivityPub implementations do.
+account you migrated from is not disabled, so can still use it as if no
+migration was done. The only change is that it publishes the new account as
+.Vt movedTo ,
+because Misskey, Sharkey and other implementations of that family ignore the
+.Vt Move
+without it.
 .Pp
 .Ss Migrating from Mastodon to snac
 Since version 2.61, you can migrate accounts on other ActivityPub instances to your

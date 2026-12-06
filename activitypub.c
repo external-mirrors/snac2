@@ -1950,6 +1950,12 @@ xs_dict *msg_actor(snac *snac)
         xs *loaka = xs_list_append(xs_list_new(), aka);
 
         msg = xs_dict_set(msg, "alsoKnownAs", loaka);
+
+        /* has this account been migrated to its alias (see migrate_account())? */
+        /* it stops being published if the alias is changed or removed */
+        const char *moved_to = xs_dict_get(snac->config, "moved_to");
+        if (xs_is_string(moved_to) && strcmp(moved_to, aka) == 0)
+            msg = xs_dict_set(msg, "movedTo", moved_to);
     }
 
     const xs_val *manually = xs_dict_get(snac->config, "approve_followers");
@@ -3933,12 +3939,15 @@ int process_queue(void)
 int migrate_account(snac *user)
 /* migrates this account to a new one (stored in the 'alias' user field) */
 {
-    const char *new_account = xs_dict_get(user->config, "alias");
+    const char *alias = xs_dict_get(user->config, "alias");
 
-    if (xs_type(new_account) != XSTYPE_STRING) {
+    if (xs_type(alias) != XSTYPE_STRING) {
         snac_log(user, xs_fmt("Cannot migrate: alias (destination account) not set"));
         return 1;
     }
+
+    /* copy, since user->config is changed below */
+    xs *new_account = xs_dup(alias);
 
     xs *new_actor = NULL;
     int status;
@@ -3961,6 +3970,11 @@ int migrate_account(snac *user)
         snac_log(user, xs_fmt("Cannot migrate: destination account doesn't have this one as an alias"));
         return 1;
     }
+
+    /* publish 'movedTo' in our actor and send an 'Update' of it. 
+       *key implementations ignore the 'Move' unless it has 'movedTo' */
+    user->config = xs_dict_set(user->config, "moved_to", new_account);
+    user_persist(user, 1);
 
     xs *move = msg_move(user, new_account);
     xs *fwers = follower_list(user);
