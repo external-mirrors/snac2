@@ -2,9 +2,9 @@
 
 ## UNRELEASED
 
-Migrating an account now also publishes the destination as `movedTo` in the old account. Without it Misskey/Sharkey/*key ignore the 'Move' activity, and their users don't follow the new account.
-
 Fixed bug in static media purging; sometimes, attachments from scheduled and/or draft posts were incorrectly deleted.
+
+Migrating an account now also publishes the destination as `movedTo` in the old account. Without it Misskey/Sharkey/*key ignore the 'Move' activity, and their users don't follow the new account (contributed by byte).
 
 Avoid duplicate posts in slow connections (contributed by mms).
 
