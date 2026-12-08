@@ -875,8 +875,12 @@ xs_dict *mastoapi_account(snac *logged, const xs_dict *actor)
 xs_str *mastoapi_date(const char *date)
 /* converts an ISO 8601 date to whatever format Mastodon uses */
 {
-    xs_str *s = xs_crop_i(xs_dup(date), 0, 19);
-    s = xs_str_cat(s, ".000Z");
+    xs_str *s = xs_dup(date);
+
+    if (strchr(s, 'Z') != NULL) {
+        s = xs_crop_i(s, 0, 19);
+        s = xs_str_cat(s, ".000Z");
+    }
 
     return s;
 }
