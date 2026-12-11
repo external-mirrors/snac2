@@ -46,6 +46,9 @@ Build and install:
 ```
 make
 make install # as root
+
+# or install to a custom location
+PREFIX=/opt/snac make install
 ```
 
 ### OpenBSD
