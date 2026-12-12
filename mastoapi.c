@@ -4123,6 +4123,14 @@ int mastoapi_post_handler(const xs_dict *req, const char *q_path,
                     }
                     else
                     if (strcmp(s_cmd, "reject") == 0) {
+                        xs *fwreq = pending_get(&snac, actor_id);
+
+                        /* tell the requester */
+                        if (fwreq != NULL) {
+                            xs *reply = msg_reject(&snac, fwreq, actor_id);
+                            enqueue_output_by_actor(&snac, reply, actor_id, 0);
+                        }
+
                         pending_del(&snac, actor_id);
                         rel = mastoapi_relationship(&snac, md5);
                     }

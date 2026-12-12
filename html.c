@@ -6051,8 +6051,10 @@ int html_post_handler(const xs_dict *req, const char *q_path,
         if (strcmp(action, L("Delete")) == 0) { /** **/
             const char *actor_form = xs_dict_get(p_vars, "actor-form");
             if (actor_form != NULL) {
-                /* delete follower */
-                if (valid_status(follower_del(&snac, actor)))
+                /* delete follower and tell their server
+                   (so the remote no longer considers them a follow,
+                   and they could follow again) */
+                if (follower_remove(&snac, actor, 1) == 0)
                     snac_log(&snac, xs_fmt("deleted follower %s", actor));
                 else
                     snac_log(&snac, xs_fmt("error deleting follower %s", actor));
@@ -6123,6 +6125,14 @@ int html_post_handler(const xs_dict *req, const char *q_path,
         }
         else
         if (strcmp(action, L("Discard")) == 0) { /** **/
+            xs *fwreq = pending_get(&snac, actor);
+
+            /* tell the requester */
+            if (fwreq != NULL) {
+                xs *reply = msg_reject(&snac, fwreq, actor);
+                enqueue_output_by_actor(&snac, reply, actor, 0);
+            }
+
             pending_del(&snac, actor);
         }
         else
