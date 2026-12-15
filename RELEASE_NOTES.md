@@ -4,6 +4,8 @@
 
 Fixed bug in static media purging; sometimes, attachments from scheduled and/or draft posts were incorrectly deleted.
 
+Fixed a bunch of cases when not approving a follow or getting your follow undone/rejected leaves federation in a kind of a erroneous state when users aren't informed about it and see the wrong representation of the follower-following link (contributed by byte).
+
 Migrating an account now also publishes the destination as `movedTo` in the old account. Without it Misskey/Sharkey/*key ignore the 'Move' activity, and their users don't follow the new account (contributed by byte).
 
 Avoid duplicate posts in slow connections (contributed by mms).
