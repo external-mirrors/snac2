@@ -826,8 +826,8 @@ int is_msg_for_me(snac *snac, const xs_dict *c_msg)
         return follower_check(snac, actor) || following_check(snac, actor);
     }
 
-    /* if it's an Accept + Follow, it must be for a Follow we created */
-    if (xs_match(type, "Accept")) {
+    /* if it's an Accept or Reject + Follow, it must be for a Follow we created */
+    if (xs_match(type, "Accept|Reject")) {
         return following_check(snac, actor);
     }
 
@@ -1525,6 +1525,17 @@ xs_dict *msg_accept(snac *snac, const xs_val *object, const char *to)
 }
 
 
+xs_dict *msg_reject(snac *user, const xs_val *object, const char *to)
+/* creates a Reject message (as a response to a Follow) */
+{
+    xs_dict *msg = msg_base(user, "Reject", "@dummy", user->actor, NULL, object);
+
+    msg = xs_dict_append(msg, "to", to);
+
+    return msg;
+}
+
+
 xs_dict *msg_update(snac *snac, const xs_dict *object)
 /* creates an Update message */
 {
@@ -2105,6 +2116,32 @@ xs_dict *msg_follow(snac *snac, const char *q)
 }
 
 
+int follower_remove(snac *user, const char *actor, int federate)
+/* removes a follower. if federate is set, their 'Follow' is rejected,
+   so that their server also drops it (e.g. as Mastodon's 'remove follower').
+   returns -1 if actor was not a follower */
+{
+    if (!follower_check(user, actor))
+        return -1;
+
+    /* send the Follow embedded with only actor and object
+       (works for Mastodon and *key) */
+    xs *follow = xs_dict_new();
+    follow = xs_dict_append(follow, "type",   "Follow");
+    follow = xs_dict_append(follow, "actor",  actor);
+    follow = xs_dict_append(follow, "object", user->actor);
+
+    follower_del(user, actor);
+
+    if (federate) {
+        xs *r_msg = msg_reject(user, follow, actor);
+        enqueue_output_by_actor(user, r_msg, actor, 0);
+    }
+
+    return 0;
+}
+
+
 xs_dict *msg_note(snac *snac, const xs_str *content, const xs_val *rcpts,
                   const xs_str *in_reply_to, const xs_list *attach,
                   int scope, const char *lang_str, const char *msg_date)
@@ -2652,7 +2689,7 @@ int process_input_message(snac *snac, const xs_dict *msg, const xs_dict *req)
         type = "Note";
 
     /* reject uninteresting messages right now */
-    if (xs_match(type, "Add|View|Reject|Read|Remove")) {
+    if (xs_match(type, "Add|View|Read|Remove")) {
         srv_debug(0, xs_fmt("Ignored message of type '%s'", type));
 
         /* archive the ignored activity */
@@ -2841,8 +2878,16 @@ int process_input_message(snac *snac, const xs_dict *msg, const xs_dict *req)
 
             do_notify = 1;
         }
-        else
-            snac_log(snac, xs_fmt("repeated 'Follow' from %s", actor));
+        else {
+            /* an existing follower follows again, its server probably lost the relationship
+               (e.g. Akkoma drops follows on block without federating an Undo),
+               so accept it again, or the follow would be pending forever */
+            xs *reply = msg_accept(snac, msg, actor);
+
+            post_message(snac, actor, reply);
+
+            snac_log(snac, xs_fmt("repeated 'Follow' from %s (accepted again)", actor));
+        }
     }
     else
     if (strcmp(type, "Undo") == 0) { /** **/
@@ -3046,6 +3091,36 @@ int process_input_message(snac *snac, const xs_dict *msg, const xs_dict *req)
             srv_archive_error("accept", e, req, msg);
             snac_log(snac, e);
         }
+    }
+    else
+    if (strcmp(type, "Reject") == 0) { /** **/
+        /* a Reject + Follow:
+           follow request denied, follower removed, or we were blocked.
+           Akkoma doesn't federate Blocks by default, but sends this.
+           Match on actor/object, not on the Follow id as some implementations (e.g. *key) make up Follow ids */
+        int is_follow = 0;
+
+        if (strcmp(actor, key_id) != 0)
+            snac_log(snac, xs_fmt("Reject: mismatched actor '%s' and key '%s'", actor, key_id));
+        else
+        if (strcmp(utype, "Follow") == 0) {
+            const char *f_actor = xs_dict_get(object, "actor");
+
+            is_follow = xs_is_string(f_actor) &&
+                (strcmp(f_actor, snac->actor) == 0 || strcmp(f_actor, snac->actor_alt) == 0);
+        }
+        else
+        if (xs_is_string(object)) {
+            /* a reference to one of our Follow ids */
+            is_follow = xs_startswith(object, snac->actor) && xs_endswith(object, "/Follow");
+        }
+
+        if (is_follow) {
+            following_del(snac, actor);
+            snac_log(snac, xs_fmt("follow rejected by %s", actor));
+        }
+        else
+            snac_debug(snac, 1, xs_fmt("ignored 'Reject' for object type '%s' from %s", utype, actor));
     }
     else
     if (strcmp(type, "Like") == 0 || strcmp(type, "EmojiReact") == 0) { /** **/
