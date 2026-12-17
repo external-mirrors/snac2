@@ -1422,7 +1422,7 @@ xs_dict *mastoapi_status(snac *snac, const xs_dict *msg)
     /* pick the post language */
     const xs_dict *content_map = xs_dict_get(msg, "contentMap");
     if (xs_is_dict(content_map)) {
-        const char *k, *v;
+        const char *k = NULL, *v;
         int c = 0;
 
         xs_dict_next(content_map, &k, &v, &c);
