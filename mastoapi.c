@@ -1419,6 +1419,18 @@ xs_dict *mastoapi_status(snac *snac, const xs_dict *msg)
     st = xs_dict_append(st, "card",     xs_stock(XSTYPE_NULL));
     st = xs_dict_append(st, "language", "en");
 
+    /* pick the post language */
+    const xs_dict *content_map = xs_dict_get(msg, "contentMap");
+    if (xs_is_dict(content_map)) {
+        const char *k, *v;
+        int c = 0;
+
+        xs_dict_next(content_map, &k, &v, &c);
+
+        if (xs_is_string(k))
+            st = xs_dict_set(st, "language", k);
+    }
+
     st = xs_dict_append(st, "filtered", xs_stock(XSTYPE_LIST));
     st = xs_dict_append(st, "muted",    xs_stock(XSTYPE_FALSE));
 
