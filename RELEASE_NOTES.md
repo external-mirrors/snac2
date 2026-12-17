@@ -12,6 +12,8 @@ Avoid duplicate posts in slow connections (contributed by mms).
 
 Most command-line options that need an actor URL as argument can now also use an account handle (contributed by ololduck).
 
+Mastodon API: Fixed status language not being correctly set.
+
 Updated Greek and Italian translations (contributed by Dimitris T., fidiben), new Galician translation (contributed by ghose).
 
 ## 2.97
