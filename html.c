@@ -2328,8 +2328,8 @@ xs_html *html_entry_controls(snac *user, const char *actor,
         const int scope = get_msg_visibility(msg);
         const xs_val* summary = xs_dict_get(msg, "summary");
         /* come clients don't set "sensitive" flag properly, so calulate from summary */
-        const xs_val* sensitive = (xs_is_null(summary) || *summary == '\0') ?
-            xs_stock(XSTYPE_FALSE) : xs_stock(XSTYPE_TRUE);
+        const xs_val* sensitive = xs_bool((!xs_is_null(summary) && *summary) ||
+            xs_is_true(xs_dict_get(msg, "sensitive")));
 
         xs_html_add(controls, xs_html_tag("div",
             xs_html_tag("p", NULL),
