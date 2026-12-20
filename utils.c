@@ -744,7 +744,10 @@ void export_csv(snac *user)
             webfinger_request_fake(actor, NULL, &uid);
 
             if (xs_is_string(uid))
-                fprintf(f, "%s,%s,false,\n", uid, limited(user, actor, OP_CHECK) ? "false" : "true");
+                fprintf(f, "%s,%s,%s,\n", uid,
+                    limited(user, actor, OP_CHECK) ? "false" : "true",
+                    cool(user, actor, OP_CHECK) ? "true" : "false"
+                );
         }
 
         fclose(f);
