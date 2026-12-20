@@ -754,6 +754,33 @@ void export_csv(snac *user)
     }
     else
         snac_log(user, xs_fmt("Cannot create file %s", fn));
+
+    xs_free(fn);
+    fn = xs_fmt("%s/export/followers.csv", user->basedir);
+    if ((f = fopen(fn, "w")) != NULL) {
+        snac_log(user, xs_fmt("Creating %s...", fn));
+
+        fprintf(f, "Account address,Show boosts,Notify on new posts,Languages\n");
+
+        xs *fwers = follower_list(user);
+        const char *actor;
+
+        xs_list_foreach(fwers, actor) {
+            xs *uid = NULL;
+
+            webfinger_request_fake(actor, NULL, &uid);
+
+            if (xs_is_string(uid))
+                fprintf(f, "%s,%s,%s,\n", uid,
+                    limited(user, actor, OP_CHECK) ? "false" : "true",
+                    cool(user, actor, OP_CHECK) ? "true" : "false"
+                );
+        }
+
+        fclose(f);
+    }
+    else
+        snac_log(user, xs_fmt("Cannot create file %s", fn));
 }
 
 
