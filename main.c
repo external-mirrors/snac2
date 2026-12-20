@@ -80,7 +80,8 @@ int usage(const char *cmd)
         "list_add {basedir} {uid} {name} {acct} Adds an account (@user@host or actor url) to a list\n"
         "list_del {basedir} {uid} {name} {actor} Deletes an actor url from a list\n"
         "top_ten {basedir} {uid} [{N}]        Prints the most popular posts\n"
-        "refresh {basedir} {uid}              Refreshes all actors\n";
+        "refresh {basedir} {uid}              Refreshes all actors\n"
+        "stats {basedir} {uid}                Show some user statistics (contacts, posts, etc.)\n";
 
     if (cmd == NULL)
         printf("%s", cmds);
@@ -402,6 +403,33 @@ int main(int argc, char *argv[])
 
         xs_list_foreach(fwing, id)
             enqueue_actor_refresh(&snac, id, 0);
+
+        return 0;
+    }
+
+    if (strcmp(cmd, "stats") == 0) { /** **/
+        xs *fwing = following_list(&snac);
+        xs *fwers = follower_list(&snac);
+        int more;
+        xs *tline = timeline_simple_list(&snac, "public", 0, XS_ALL, &more);
+
+        printf("Following: %d\n", xs_list_len(fwing));
+        printf("Followers: %d\n", xs_list_len(fwers));
+
+        /* count this user's posts */
+        int cnt = 0;
+        const char *md5;
+
+        xs_list_foreach(tline, md5) {
+            xs *post;
+            if (valid_status(object_get_by_md5(md5, &post))) {
+                const char *id = xs_dict_get(post, "id");
+                if (xs_is_string(id) && is_msg_mine(&snac, id))
+                    cnt++;
+            }
+        }
+
+        printf("Posts:     %d\n", cnt);
 
         return 0;
     }
