@@ -4122,7 +4122,7 @@ xs_html *html_people_list(snac *user, xs_list *list, const char *header, const c
 
             /* the post textarea */
             xs *dm_div_id  = xs_fmt("%s_%s_dm", md5, t);
-            xs *dm_form_id = xs_fmt("%s_reply_form", md5);
+            xs *dm_form_id = xs_fmt("%s_%s_dm_form", md5, t);
 
             /* build a mention for the DM body: it seems that Mastodon,
                if a mention is not present, it does not recognize it as a DM,
@@ -4184,6 +4184,14 @@ xs_str *html_people(snac *user)
     xs_html_add(lists,
         html_people_list(user, wing, L("People you follow"), "i", proxy, following_list_len(user)),
         html_people_list(user, wers, L("People that follow you"), "e", proxy, xs_list_len(wers)));
+
+    {
+        xs *mtd = muted_list(user);
+        int mtd_len = xs_list_len(mtd);
+        if (mtd_len > 0)
+            xs_html_add(lists,
+                html_people_list(user, mtd, L("People you mute"), "m", proxy, mtd_len));
+    }
 
     xs_html *html = xs_html_tag("html",
         html_user_head(user, NULL, NULL),
