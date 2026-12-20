@@ -2326,6 +2326,10 @@ xs_html *html_entry_controls(snac *user, const char *actor,
         xs *redir   = xs_fmt("%s_entry", md5);
 
         const int scope = get_msg_visibility(msg);
+        const xs_val* summary = xs_dict_get(msg, "summary");
+        /* come clients don't set "sensitive" flag properly, so calulate from summary */
+        const xs_val* sensitive = xs_bool((!xs_is_null(summary) && *summary) ||
+            xs_is_true(xs_dict_get(msg, "sensitive")));
 
         xs_html_add(controls, xs_html_tag("div",
             xs_html_tag("p", NULL),
@@ -2333,7 +2337,7 @@ xs_html *html_entry_controls(snac *user, const char *actor,
                 div_id, form_id,
                 "", ct,
                 NULL, NULL,
-                xs_dict_get(msg, "sensitive"), xs_dict_get(msg, "summary"),
+                sensitive, summary,
                 scope, redir,
                 id, 0, NULL, NULL, 0, NULL, NULL)),
             xs_html_tag("p", NULL));
