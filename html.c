@@ -4525,7 +4525,7 @@ xs_str *html_notifications(snac *user, int skip, int show)
             if (xs_type(content) == XSTYPE_STRING) {
                 if (!isEmoji && !n_likes_on)
                     continue;
-                xs *emoji = replace_shortnames(xs_dup(content), xs_dict_get_path(noti, "msg.tag"), 1, proxy);
+                xs *emoji = replace_shortnames(sanitize(content), xs_dict_get_path(noti, "msg.tag"), 1, proxy);
                 wrk = xs_fmt("%s (%s&#xFE0F;)", isEmoji ? "EmojiReact" : "Like", emoji);
                 label = wrk;
             }
