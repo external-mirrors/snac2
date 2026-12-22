@@ -2758,7 +2758,7 @@ xs_html *html_entry(snac *user, xs_dict *msg, int read_only,
                     if (tag && shortname) {
                         xs *cl = xs_list_new();
                         cl = xs_list_append(cl, "snac-reaction-image");
-                        xs *emoji = _replace_shortnames(xs_dup(shortname), tag, 2, proxy, cl, act);
+                        xs *emoji = _replace_shortnames(sanitize(shortname), tag, 2, proxy, cl, act);
 
                         emoji = xs_strip_chars_i(emoji, ":");
 
