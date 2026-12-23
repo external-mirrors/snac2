@@ -8,6 +8,8 @@ Fixed cool accounts not being marked as such in following_accounts.csv.
 
 The `export_csv` command also exports a `followers.csv` file, in the same format as `following_accounts.csv`. This file is useful for debugging and diagnosing only, as it can't be imported in any other system.
 
+Added more sanitization to `EmojiReact` content (special thanks to nullenvk for bringing this to my attention).
+
 Fixed a bunch of cases when not approving a follow or getting your follow undone/rejected leaves federation in a kind of a erroneous state when users aren't informed about it and see the wrong representation of the follower-following link (contributed by byte).
 
 Migrating an account now also publishes the destination as `movedTo` in the old account. Without it Misskey/Sharkey/*key ignore the 'Move' activity, and their users don't follow the new account (contributed by byte).
