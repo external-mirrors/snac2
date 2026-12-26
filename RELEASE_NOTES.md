@@ -1,6 +1,6 @@
 # Release Notes
 
-## UNRELEASED
+## 2.98
 
 Fixed bug in static media purging; sometimes, attachments from scheduled and/or draft posts were incorrectly deleted.
 
