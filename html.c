@@ -4182,7 +4182,7 @@ xs_str *html_people(snac *user)
     }
 
     xs_html_add(lists,
-        html_people_list(user, wing, L("People you follow"), "i", proxy, following_list_len(user)),
+        html_people_list(user, wing, L("People you follow"), "i", proxy, xs_list_len(wing)),
         html_people_list(user, wers, L("People that follow you"), "e", proxy, xs_list_len(wers)));
 
     {
